@@ -45,7 +45,7 @@ function createViewRuntime(child) {
                 onSetValue: 'SET', onToggleValue: 'TOGGLE', onSetInput: 'INPUT',
                 oniframe: 'IFRAME', oncard: 'CARD', onclose: 'CLOSE', onMonitor: 'MONITOR'
             },
-            GaugeEventType: {}, GaugeStatus: class {}, ViewType: {}
+            GaugeEventType: {}, GaugeStatus: class {}, ViewType: {}, LinkType: { alarms: '[alarms]' }
         },
         '../_helpers/utils': { Utils: { getEnumKey: (_value, key) => key } },
         '../_helpers/endpointapi': { EndPointApi: { getURL: () => '' } }
@@ -53,6 +53,7 @@ function createViewRuntime(child) {
     const view = Object.create(FuxaViewComponent.prototype);
     view.child = child;
     view.onpage = new EventEmitter();
+    view.ongoto = new EventEmitter();
     return view;
 }
 
@@ -80,6 +81,24 @@ test('the owning page handles a bubbled request and closes its cards', async () 
 
     assert.equal(view.loaded.id, 'view-b');
     assert.equal(view.cards.length, 0);
+});
+
+test('an Open Page action to the alarms panel goes to the home page instead of loading a view', () => {
+    const view = createViewRuntime(false);
+    view.loadPage = () => assert.fail('the alarms panel is not a view');
+
+    view.runEvents(view, {}, null, [{ action: 'onpage', actparam: '[alarms]', actoptions: {} }]);
+
+    assert.deepEqual(view.ongoto.values, ['[alarms]']);
+});
+
+test('a child view bubbles an alarms panel request like any other page', () => {
+    const view = createViewRuntime(true);
+
+    view.onPageRequest({ event: null, viewref: '[alarms]', options: {} });
+
+    assert.equal(view.onpage.values[0].viewref, '[alarms]');
+    assert.deepEqual(view.ongoto.values, []);
 });
 
 test('nested child requests keep bubbling instead of replacing the child', () => {

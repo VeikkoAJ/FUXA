@@ -118,7 +118,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
                 this.setAlarmsStatus(event);
             });
             this.subscriptiongoTo = this.hmiService.onGoTo.subscribe((viewToGo: ScriptSetView) => {
-                this.onGoToPage(this.projectService.getViewId(viewToGo.viewName), viewToGo.force);
+                const viewId = viewToGo.viewName === this.viewAsAlarms ? this.viewAsAlarms : this.projectService.getViewId(viewToGo.viewName);
+                this.onGoToPage(viewId, viewToGo.force);
             });
             this.subscriptionOpen = this.hmiService.onOpen.subscribe((viewToOpen: ScriptOpenCard) => {
                 const viewId = this.projectService.getViewId(viewToOpen.viewName);
