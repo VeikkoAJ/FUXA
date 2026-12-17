@@ -9,6 +9,14 @@
         min-height: 0;
     }
 
+    .history-more {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 36px;
+        opacity: 0.8;
+    }
+
     ::ng-deep .mat-table {
         /* background-color: transparent !important; */
         min-width: 100%;

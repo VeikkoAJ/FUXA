@@ -237,6 +237,14 @@
         left: calc(50% - 20px);
     }
 
+    .history-more {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 36px;
+        opacity: 0.7;
+    }
+
     .spinner-overlay {
         position: absolute;
         top: 0;
@@ -249,9 +257,3 @@
 
 }
 
-    /* Center the date-range picker overlay in the viewport (CDK overlay pane). */
-::ng-deep .cdk-overlay-pane.mat-datepicker-popup {
-    top: 50% !important;
-    left: 50% !important;
-    transform: translate(-50%, -50%) !important;
-}

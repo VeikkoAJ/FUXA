@@ -54,16 +54,24 @@ module.exports = {
 			}
         });
 
-                /**
-         * GET current Alarms
-         * Take from alarms storage and reply
+        /**
+         * GET Alarms history, newest first
+         * Query: start, end (ms), filter (JSON like /api/alarms),
+         * limit (page size, max 1000), before + beforeSn (ontime and sn of the last entry already loaded)
          */
         alarmsApp.get("/api/alarmsHistory", secureFnc, function(req, res) {
             const permission = checkGroupsFnc(req);
 			if (res.statusCode === 403) {
                 runtime.logger.error("api get alarms: Tocken Expired");
             } else {
-                runtime.alarmsMgr.getAlarmsHistory(req.query, permission).then(result => {
+                let query;
+                try {
+                    query = _parseHistoryQuery(req.query);
+                } catch (err) {
+                    res.status(400).json({error:"invalid_query", message: err.message});
+                    return;
+                }
+                runtime.alarmsMgr.getAlarmsHistory(query, permission).then(result => {
                     // res.header("Access-Control-Allow-Origin", "*");
                     // res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept");
                     if (result) {
@@ -130,4 +138,32 @@ module.exports = {
         });
         return alarmsApp;
     }
+}
+
+const HISTORY_MAX_LIMIT = 1000;
+
+/**
+ * Build the alarms history query from the request parameters
+ */
+function _parseHistoryQuery(params) {
+    const query = { start: params.start, end: params.end };
+    if (params.filter) {
+        query.filter = JSON.parse(params.filter);
+    }
+    if (params.limit !== undefined) {
+        const limit = parseInt(params.limit);
+        if (!(limit > 0)) {
+            throw new Error('limit must be a positive number');
+        }
+        query.limit = Math.min(limit, HISTORY_MAX_LIMIT);
+    }
+    if (params.before !== undefined) {
+        const ontime = Number(params.before);
+        const sn = params.beforeSn !== undefined ? Number(params.beforeSn) : Number.MAX_SAFE_INTEGER;
+        if (!Number.isFinite(ontime) || !Number.isFinite(sn)) {
+            throw new Error('before and beforeSn must be numbers');
+        }
+        query.before = { ontime, sn };
+    }
+    return query;
 }

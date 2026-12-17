@@ -19,8 +19,8 @@
                             <mat-option [value]="tableType.data">{{'table.property-type-data' | translate}}</mat-option>
                             <mat-option [value]="tableType.history">{{'table.property-type-history' | translate}}</mat-option>
                             <mat-option [value]="tableType.alarms">{{'table.property-type-alarms' | translate}}</mat-option>
+                            <mat-option [value]="tableType.alarmsHistory">{{'table.property-type-alarms-history' | translate}}</mat-option>
                             <mat-option [value]="tableType.reports">{{'table.property-type-reports' | translate}}</mat-option>
-                            <!-- <mat-option [value]="tableType.alarmsHistory">{{'table.property-type-alarms-history' | translate}}</mat-option> -->
                         </mat-select>
                     </div>
                     <div class="section-inline-margin2"></div>
@@ -132,7 +132,7 @@
                         <span>{{'table.property-header' | translate}}</span>
                         <mat-slide-toggle color="primary" [(ngModel)]="options.header.show" (change)="onTableChanged()"></mat-slide-toggle>
                     </div>
-                    <div *ngIf="tableTypeCtrl.value === tableType.history || tableTypeCtrl.value === tableType.alarmsHistory" style="display: inline-block;">
+                    <div *ngIf="tableTypeCtrl.value === tableType.history" style="display: inline-block;">
                         <div class="section-inline-margin2"></div>
                         <div class="my-form-field section-inline-toggle slider-field">
                             <span>{{'table.property-filter' | translate}}</span>

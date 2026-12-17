@@ -99,8 +99,12 @@ export class AlarmEvent {
 }
 
 export class AlarmQuery {
-    start: Date;
-    end: Date;
+    start?: Date;
+    end?: Date;
+    /** page size: entries newest first, older than 'before' if given */
+    limit?: number;
+    before?: { ontime: number; sn: number };
+    filter?: AlarmsFilter;
 }
 
 export enum AlarmColumnsType {
@@ -135,12 +139,14 @@ export interface AlarmBaseType {
     ontime: number;
     offtime: number;
     acktime: number;
-    userack: number;
+    userack: string;
     group: string;
     bkcolor: string;
     color: string;
     toack: boolean;
     value: any;
+    /** history entry id */
+    sn?: number;
 }
 
 export enum AlarmActionsType {

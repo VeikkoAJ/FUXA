@@ -7,8 +7,8 @@
     </div>
 </div>
 <div class="work-panel" [ngStyle]="{'height': (!showInContainer && (fullview || currentShowMode === 'expand')) ? 'calc(100% - 83px)' : 'calc(100% - 37px)'}">
-    <div class="table-container">
-        <mat-table #table [dataSource]="dataSource" matSort>
+    <div class="table-container" (scroll)="onTableScroll($event)">
+        <mat-table #table [dataSource]="dataSource" [trackBy]="trackByAlarm" matSort>
             <ng-container matColumnDef="ontime">
                 <mat-header-cell *matHeaderCellDef mat-sort-header> {{'alarms.view-ontime' | translate}} </mat-header-cell>
                 <mat-cell *matCellDef="let element" [style.color]="element.color"> {{element.ontime | date: 'yyyy.MM.dd HH:mm:ss'}} </mat-cell>
@@ -61,7 +61,7 @@
                         </button>
                         <mat-menu #optionsgMenu [overlapTrigger]="false">
                             <button mat-menu-item (click)="onShowAlarms()" style="font-size: 14px;">{{'alarms.show-current' | translate}}</button>
-                            <button mat-menu-item (click)="picker.open()" style="font-size: 14px;">{{'alarms.show-history' | translate}}</button>
+                            <button mat-menu-item (click)="onShowAlarmsHistory()" style="font-size: 14px;">{{'alarms.show-history' | translate}}</button>
                         </mat-menu>
                         <div style="display: inline-block;padding-left: unset;" *ngIf="!showInContainer">
                             <button mat-icon-button (click)="$event.stopPropagation();onShowMode('expand')" *ngIf="currentShowMode === 'collapse'" class="header-tools-options">
@@ -81,19 +81,15 @@
             <mat-header-row *matHeaderRowDef="displayColumns; sticky: true" class="my-header-row"></mat-header-row>
             <mat-row *matRowDef="let element; columns: displayColumns;" class="my-mat-row" [style.background-color]="element.bkcolor"></mat-row>
         </mat-table>
+        <div *ngIf="showType === alarmShowType.history && historyLoader" class="history-more">
+            <button mat-button *ngIf="historyLoader.hasMore" [disabled]="historyLoader.loadingMore" (click)="onLoadMoreHistory()">
+                {{ (historyLoader.loadingMore ? 'alarms.history-loading' : 'alarms.history-load-more') | translate }}
+            </button>
+            <span *ngIf="!historyLoader.hasMore">{{'alarms.history-all-loaded' | translate}}</span>
+        </div>
     </div>
-    <mat-paginator [pageSizeOptions]="[10, 25, 100]" [pageSize]="25" class="table-pagination"></mat-paginator>
+    <mat-paginator [pageSizeOptions]="[10, 25, 100]" [pageSize]="25" class="table-pagination" [style.display]="showType === alarmShowType.history ? 'none' : ''"></mat-paginator>
     <div *ngIf="alarmsLoading" class="spinner-overlay">
         <mat-spinner style="margin: auto" diameter="40" class="spinner"></mat-spinner>
     </div>
-    <mat-date-range-input [formGroup]="dateRange" [rangePicker]="picker" style="display: none;">
-        <input matStartDate formControlName="startDate">
-        <input matEndDate formControlName="endDate">
-    </mat-date-range-input>
-    <mat-date-range-picker #picker>
-        <mat-date-range-picker-actions>
-            <button mat-button matDateRangePickerCancel>{{'dlg.cancel' | translate}}</button>
-            <button mat-raised-button color="primary" matDateRangePickerApply (click)="onShowAlarmsHistory()">{{'dlg.apply' | translate}}</button>
-        </mat-date-range-picker-actions>
-    </mat-date-range-picker>
 </div>

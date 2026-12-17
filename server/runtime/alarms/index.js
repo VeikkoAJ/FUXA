@@ -10,6 +10,7 @@ var utils = require('./../utils');
 var ALARMS_CHECK_STATUS_INTERVAL = 1000;
 var TimeMultiplier	= 1000;		//1000 = rates are in seconds - alpaslanske
 const SEPARATOR = '^~^';
+const HISTORY_MIN_BATCH = 200;        // rows read per query when paging the history
 
 function AlarmsManager(_runtime) {
     var runtime = _runtime;
@@ -140,46 +141,79 @@ function AlarmsManager(_runtime) {
     }
 
     /**
-     * Return the alarms history
+     * Return the alarms history, newest first
+     * @param {*} query { start, end, filter, limit, before: { ontime, sn } }
+     * 'limit' returns at most that many entries the user may see, older than 'before' if given.
+     * Fewer entries than 'limit' means there is no older history.
      */
     this.getAlarmsHistory = function (query, permission) {
-        return new Promise(function (resolve, reject) {
-            var history = [];
-            alarmstorage.getAlarmsHistory(query.start, query.end).then(result => {
-                for (var i = 0; i < result.length; i++) {
-                    var alr = new AlarmHistory(result[i].nametype);
-                    alr.status = result[i].status;
-                    alr.text = result[i].text;
-                    alr.ontime = result[i].ontime;
-                    alr.offtime = result[i].offtime;
-                    alr.acktime = result[i].acktime;
-                    alr.userack = result[i].userack;
-                    alr.group = result[i].grp;
-                    alr.value = result[i].value;
-                    if (alr.ontime || alr.ontime === 0) {
-                        var alrPermission = { show: true, enabled: true };
-                        if (alarmsProperty[alr.name]) {
-                            alrPermission = runtime.checkPermission(permission, alarmsProperty[alr.name].property);
-                        }
-                        if (alrPermission.show) {
-                            history.push(alr);
-                        }
+        return new Promise(async function (resolve, reject) {
+            try {
+                query = query || {};
+                var limit = parseInt(query.limit);
+                if (!(limit > 0)) {
+                    var rows = await alarmstorage.getAlarmsHistory(query.start, query.end);
+                    resolve(_toHistoryEntries(rows, permission, query.filter));
+                    return;
+                }
+                var history = [];
+                var before = query.before;
+                var batchSize = Math.max(limit, HISTORY_MIN_BATCH);
+                while (history.length < limit) {
+                    var batch = await alarmstorage.getAlarmsHistory(query.start, query.end, { limit: batchSize, before: before });
+                    var entries = _toHistoryEntries(batch, permission, query.filter);
+                    history = history.concat(entries.slice(0, limit - history.length));
+                    if (batch.length < batchSize) {
+                        break;
                     }
-                    // add action or defined colors
-                    if (alr.type === AlarmsTypes.ACTION) {
-                        alr.text = `${alr.name}`;
-                        alr.group = `Actions`;
-                    } else if (alarmsProperty[alr.name] && alarmsProperty[alr.name][alr.type]) {
-                        alr.bkcolor = alarmsProperty[alr.name][alr.type].bkcolor;
-                        alr.color = alarmsProperty[alr.name][alr.type].color;
-                    }
+                    var last = batch[batch.length - 1];
+                    before = { ontime: last.ontime, sn: last.Sn };
                 }
                 resolve(history);
-            }).catch(function (err) {
-                logger.error('alarms.load-current.failed: ' + err);
+            } catch (err) {
+                logger.error('alarms.load-history.failed: ' + err);
                 reject(err);
-            });
+            }
         });
+    }
+
+    /**
+     * Map chronicle rows to history entries the user may see and that match the filter
+     */
+    var _toHistoryEntries = function (rows, permission, filter) {
+        var history = [];
+        for (var i = 0; i < rows.length; i++) {
+            var alr = new AlarmHistory(rows[i].nametype);
+            alr.sn = rows[i].Sn;
+            alr.status = rows[i].status;
+            alr.text = rows[i].text;
+            alr.ontime = rows[i].ontime;
+            alr.offtime = rows[i].offtime;
+            alr.acktime = rows[i].acktime;
+            alr.userack = rows[i].userack;
+            alr.group = rows[i].grp;
+            alr.value = rows[i].value;
+            if (!alr.ontime && alr.ontime !== 0) {
+                continue;
+            }
+            var property = alarmsProperty[alr.name];
+            if (property && !runtime.checkPermission(permission, property.property).show) {
+                continue;
+            }
+            // add action or defined colors
+            if (alr.type === AlarmsTypes.ACTION) {
+                alr.text = `${alr.name}`;
+                alr.group = `Actions`;
+            } else if (property && property[alr.type]) {
+                alr.bkcolor = property[alr.type].bkcolor;
+                alr.color = property[alr.type].color;
+            }
+            if (filter && !_filterAlarm(alr.type, alr.text, alr.group, property?.property?.variableId, filter)) {
+                continue;
+            }
+            history.push(alr);
+        }
+        return history;
     }
 
     /**
