@@ -49,6 +49,7 @@
                 <span>{{'gauges.property-event-destination' | translate}}</span>
                 <mat-select [(value)]="item.actparam">
                     <mat-option *ngFor="let v of views; index as i" [value]="v.id">{{v.name}}</mat-option>
+                    <mat-option *ngIf="item.action === eventOnPage" [value]="alarmsDestination">[{{'gauges.property-event-destination-alarms' | translate}}]</mat-option>
                 </mat-select>
             </div>
         </ng-template>

@@ -10,6 +10,7 @@ import {
     GaugeEventType,
     GaugeProperty,
     GaugeSettings,
+    LinkType,
     View,
     ViewEventActionType,
     ViewEventType,
@@ -56,6 +57,8 @@ export class FlexEventComponent implements OnInit {
 
     eventOnOpenTab = Utils.getEnumKey(GaugeEventActionType, GaugeEventActionType.onOpenTab);
     eventOnIframe = Utils.getEnumKey(GaugeEventActionType, GaugeEventActionType.oniframe);
+    eventOnPage = Utils.getEnumKey(GaugeEventActionType, GaugeEventActionType.onpage);
+    alarmsDestination = LinkType.alarms;
 
     constructor(
         private translateService: TranslateService,
