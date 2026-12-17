@@ -383,6 +383,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             // ele.classList.toggle("is-active");
             ele.classList.remove('is-active');
             ele.classList.remove('is-full-active');
+            // back to the current alarms, as the panel close button does, so the history stops refreshing
+            this.alarmsview?.onShowAlarms();
         }
     }
 

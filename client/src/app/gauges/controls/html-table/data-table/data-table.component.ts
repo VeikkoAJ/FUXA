@@ -25,6 +25,7 @@ import * as FileSaver from 'file-saver';
 import { CommandService } from '../../../../_services/command.service';
 import { LanguageService } from '../../../../_services/language.service';
 import { GaugeBaseComponent } from '../../../gauge-base/gauge-base.component';
+import { AlarmHistoryLoader } from '../../../../alarms/alarm-history-loader';
 
 declare const numeral: any;
 @Component({
@@ -74,7 +75,10 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
     events: GaugeEvent[];
     eventSelectionType = Utils.getEnumKey(GaugeEventType, GaugeEventType.select);
     dataFilter: TableFilter | AlarmsFilter | ReportsFilter;
+    historyLoader: AlarmHistoryLoader;
     private lastRenderedSignature = '';
+    private static readonly HISTORY_REFRESH_MS = 5000;
+    private static readonly HISTORY_SCROLL_MARGIN_PX = 100;
 
     constructor(
         private dataService: DataConverterService,
@@ -109,6 +113,8 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
             });
             if (this.type === TableType.alarms) {
                 this.startPollingAlarms();
+            } else if (this.type === TableType.alarmsHistory) {
+                this.startAlarmsHistory();
             }
         } else if (this.isReportsType()) {
             this.startPollingReports();
@@ -136,6 +142,40 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
         ).subscribe(result => {
             this.updateAlarmsTable(result);
         });
+    }
+
+    private startAlarmsHistory() {
+        this.historyLoader = new AlarmHistoryLoader(query => this.hmiService.getAlarmsHistory(query), <AlarmsFilter>this.dataFilter);
+        this.historyLoader.reload().pipe(
+            takeUntil(this.destroy$),
+            catchError(err => this.onAlarmsHistoryError(err))
+        ).subscribe(items => this.updateAlarmsTable(items));
+        timer(DataTableComponent.HISTORY_REFRESH_MS, DataTableComponent.HISTORY_REFRESH_MS).pipe(
+            takeUntil(this.destroy$),
+            switchMap(() => this.historyLoader.refresh().pipe(catchError(err => this.onAlarmsHistoryError(err))))
+        ).subscribe(items => this.updateAlarmsTable(items));
+    }
+
+    onLoadMoreHistory() {
+        this.historyLoader?.loadMore().pipe(
+            takeUntil(this.destroy$),
+            catchError(err => this.onAlarmsHistoryError(err))
+        ).subscribe(items => this.updateAlarmsTable(items));
+    }
+
+    onTableScroll(event: Event) {
+        if (this.type !== TableType.alarmsHistory) {
+            return;
+        }
+        const target = <HTMLElement>event.target;
+        if (target.scrollHeight - target.scrollTop - target.clientHeight < DataTableComponent.HISTORY_SCROLL_MARGIN_PX) {
+            this.onLoadMoreHistory();
+        }
+    }
+
+    private onAlarmsHistoryError(err: any) {
+        console.error('Error getAlarmsHistory', err);
+        return of(null);
     }
 
     private startPollingReports() {
@@ -309,6 +349,9 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     updateAlarmsTable(alrs: AlarmBaseType[]) {
+        if (!alrs) {
+            return;
+        }
         let rows = [];
         alrs.forEach(alr => {
             let alarm = {
@@ -320,7 +363,8 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
                 ontime: { stringValue: format(new Date(alr.ontime), 'YYYY.MM.DD HH:mm:ss') },
                 color: alr.color,
                 bkcolor: alr.bkcolor,
-                toack: alr.toack
+                toack: alr.toack,
+                sn: alr.sn
             };
             if (alr.offtime) {
                 alarm['offtime'] = { stringValue: format(new Date(alr.offtime), 'YYYY.MM.DD HH:mm:ss') };
@@ -329,7 +373,7 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
                 alarm['acktime'] = { stringValue: format(new Date(alr.acktime), 'YYYY.MM.DD HH:mm:ss') };
             }
             if (alr.userack) {
-                alarm['userack'] = { stringValue: format(new Date(alr.userack), 'YYYY.MM.DD HH:mm:ss') };
+                alarm['userack'] = { stringValue: alr.userack };
             }
             rows.push(alarm);
         });
@@ -369,6 +413,9 @@ export class DataTableComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     trackByRow(index: number, row: any): string | number {
+        if (row?.sn !== undefined && row?.sn !== null) {
+            return `sn|${row.sn}`;
+        }
         if (row?.name?.stringValue || row?.ontime?.stringValue) {
             return `${row?.name?.stringValue || ''}|${row?.ontime?.stringValue || ''}|${row?.fileName || ''}`;
         }

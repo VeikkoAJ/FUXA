@@ -36,7 +36,7 @@
     <mat-paginator *ngIf="tableOptions.paginator.show" [pageSizeOptions]="[10, 25, 100]" [pageSize]="25" class="data-table-paginator" [style.color]="tableOptions.row.color">
     </mat-paginator>
 </div>
-<div class="data-table-scroll" [style.height]="withToolbar ? 'calc(100% - 42px)' : '100%'">
+<div class="data-table-scroll" [style.height]="withToolbar ? 'calc(100% - 42px)' : '100%'" (scroll)="onTableScroll($event)">
     <mat-table #table [dataSource]="dataSource" [style.backgroundColor]="tableOptions.row.background"
         [style.--mat-table-row-item-outline-color]="tableOptions.gridColor"
         [style.--mdc-data-table-row-divider-color]="tableOptions.gridColor"
@@ -101,6 +101,16 @@
                             'color': row.color}">
                 </mat-row>
             </ng-container>
+            <ng-container *ngSwitchCase="tableType.alarmsHistory">
+                <mat-row *matRowDef="let row; columns: displayedColumns; index as i"
+                        class="mat-row data-table-row"
+                        [ngStyle]="{
+                            'height.px': tableOptions.row.height,
+                            'background-color': row.bkcolor || tableOptions.row.background,
+                            'border-bottom': '1px solid ' + tableOptions.gridColor,
+                            'color': row.color || tableOptions.row.color}">
+                </mat-row>
+            </ng-container>
             <ng-container *ngSwitchCase="tableType.data">
                 <mat-row *matRowDef="let row; columns: displayedColumns; index as i"
                         (click)="selectRow(row)"
@@ -127,6 +137,12 @@
             </ng-container>
         </ng-container>
     </mat-table>
+    <div *ngIf="historyLoader" class="history-more" [style.color]="tableOptions.row.color" [style.fontSize.px]="tableOptions.row.fontSize">
+        <button mat-button *ngIf="historyLoader.hasMore" [disabled]="historyLoader.loadingMore" (click)="onLoadMoreHistory()" [style.color]="tableOptions.row.color">
+            {{ (historyLoader.loadingMore ? 'alarms.history-loading' : 'alarms.history-load-more') | translate }}
+        </button>
+        <span *ngIf="!historyLoader.hasMore">{{'alarms.history-all-loaded' | translate}}</span>
+    </div>
 </div>
 <div *ngIf="!isEditor && type === tableHistoryType" class="reload-btn" [style.top.px]="withToolbar ? 45 : 0">
     <button mat-icon-button

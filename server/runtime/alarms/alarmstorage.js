@@ -55,6 +55,7 @@ function _bind() {
         // prepare query
         var sql = "CREATE TABLE if not exists alarms (nametype TEXT PRIMARY KEY, type TEXT, status TEXT, ontime INTEGER, offtime INTEGER, acktime INTEGER);";
         sql += "CREATE TABLE if not exists chronicle (Sn INTEGER, nametype TEXT, type TEXT, status TEXT, text TEXT, grp TEXT, ontime INTEGER, offtime INTEGER, acktime INTEGER, userack TEXT, value TEXT, PRIMARY KEY(Sn AUTOINCREMENT));";
+        sql += "CREATE INDEX if not exists chronicle_ontime ON chronicle (ontime, Sn);";
         db_alarms.exec(sql, function (err) {
             if (err) {
                 logger.error('alarmsstorage.failed-to-bind: ' + err);
@@ -146,17 +147,30 @@ function getAlarms() {
 }
 
 /**
- * Return the Alarms history
+ * Return the Alarms history, newest first
+ * @param {*} from start time (ms), default 0
+ * @param {*} to end time (ms), default no limit
+ * @param {*} page optional { limit, before: { ontime, sn } } to read one page of rows older than 'before'
  */
- function getAlarmsHistory(from, to) {
+ function getAlarmsHistory(from, to, page) {
     return new Promise(function (resolve, reject) {
         if (!db_alarms) {
             reject(false);
         } else {
             var start = from || 0;
             var end = (to || to === 0) ? to : Number.MAX_SAFE_INTEGER;
-            var sql = "SELECT * FROM chronicle WHERE ontime BETWEEN ? and ? ORDER BY ontime DESC";
-            db_alarms.all(sql, [start, end], function (err, rows) {
+            var sql = "SELECT * FROM chronicle WHERE ontime BETWEEN ? and ?";
+            var params = [start, end];
+            if (page && page.before) {
+                sql += " AND (ontime < ? OR (ontime = ? AND Sn < ?))";
+                params.push(page.before.ontime, page.before.ontime, page.before.sn);
+            }
+            sql += " ORDER BY ontime DESC, Sn DESC";
+            if (page && page.limit > 0) {
+                sql += " LIMIT ?";
+                params.push(page.limit);
+            }
+            db_alarms.all(sql, params, function (err, rows) {
                 if (err) {
                     reject(err);
                 } else {

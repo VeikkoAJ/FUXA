@@ -84,13 +84,29 @@ export class ResWebApiService implements ResourceStorageService {
 
     getAlarmsHistory(query: AlarmQuery): Observable<AlarmBaseType[]> {
         let header = new HttpHeaders({ 'Content-Type': 'application/json' });
+        const params: { [param: string]: string | number } = {};
+        if (query.start) {
+            params.start = query.start.getTime();
+        }
+        if (query.end) {
+            params.end = query.end.getTime();
+        }
+        if (query.limit) {
+            params.limit = query.limit;
+        }
+        if (query.before) {
+            params.before = query.before.ontime;
+            if (query.before.sn !== undefined && query.before.sn !== null) {
+                params.beforeSn = query.before.sn;
+            }
+        }
+        if (query.filter) {
+            params.filter = JSON.stringify(query.filter);
+        }
         const requestOptions: Object = {
             /* other options here */
             headers: header,
-            params: {
-                start: query.start.getTime(),
-                end: query.end.getTime()
-            },
+            params,
             observe: 'response'
         };
         return this.http.get<AlarmBaseType[]>(this.endPointConfig + '/api/alarmsHistory', requestOptions).pipe(
