@@ -54,6 +54,8 @@ export class LayoutSettings {
     showdev = true;
     /** Enable zoom in view */
     zoom: ZoomModeType;
+    /** Allow the browser pinch-zoom (touch devices) */
+    pinchzoom?: boolean = false;
     /** Show input dialog for input field */
     inputdialog = 'false';
     /** Hide navigation Header and sidebarmenu */
@@ -174,6 +176,7 @@ export enum ZoomModeType {
     disabled = 'item.zoommode-disabled',
     enabled = 'item.zoommode-enabled',
     autoresize = 'item.zoommode-autoresize',
+    fitwidth = 'item.zoommode-fitwidth',
 }
 
 export enum InputModeType {

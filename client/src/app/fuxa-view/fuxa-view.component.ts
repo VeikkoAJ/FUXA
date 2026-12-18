@@ -53,6 +53,8 @@ export class FuxaViewComponent implements OnInit, AfterViewInit, OnDestroy {
     @Input() parentcards: CardModel[];
     @Input() sourceDeviceId: string;
     @Input() viewIdPrefix: string;
+    /** Scale the view evenly to the width of its container (layout zoom mode 'Fit width'), main view only */
+    @Input() fitWidth = false;
     @Output() onclose = new EventEmitter();
     @Output() ongoto: EventEmitter<string> = new EventEmitter();
     @Output() onpage: EventEmitter<PageNavigationRequest> = new EventEmitter();
@@ -85,6 +87,7 @@ export class FuxaViewComponent implements OnInit, AfterViewInit, OnDestroy {
     protected staticValues: any = {};
     protected plainVariableMapping: VariableMappingDictionary = {};
     private destroy$ = new Subject<void>();
+    private fitWidthObserver: ResizeObserver;
     private loadOk = false;
     private zIndexCounter = 1000;
 
@@ -127,6 +130,8 @@ export class FuxaViewComponent implements OnInit, AfterViewInit, OnDestroy {
 
     ngOnDestroy() {
         try {
+            this.fitWidthObserver?.disconnect();
+            this.fitWidthObserver = null;
             this.destroy$.next(null);
             this.destroy$.complete();
             this.gaugesManager.unbindGauge(this.id);
@@ -284,6 +289,44 @@ export class FuxaViewComponent implements OnInit, AfterViewInit, OnDestroy {
         let hmi = this.projectService.getHmi();
         if (hmi && hmi.layout && ZoomModeType[hmi.layout.zoom] === ZoomModeType.autoresize && !this.child) {
             Utils.resizeViewRev(this.dataContainer.nativeElement, this.dataContainer.nativeElement.parentElement?.parentElement, 'stretch');
+        } else if (this.fitWidth && !this.child) {
+            this.applyFitWidth();
+        }
+    }
+
+    /**
+     * Scale the view evenly (no stretch) so its width fills the container. The host gets the scaled size,
+     * so the container scrolls vertically over the whole view and never sideways
+     */
+    private applyFitWidth() {
+        const content: HTMLElement = this.dataContainer?.nativeElement;
+        const host: HTMLElement = content?.parentElement;
+        const container: HTMLElement = host?.parentElement;
+        const width = Number(this.view?.profile?.width);
+        const height = Number(this.view?.profile?.height);
+        if (!content || !container || !(width > 0) || !(height > 0)) {
+            return;
+        }
+        // keep room for the vertical scrollbar, so its showing up doesn't change the width and the scale
+        container.style.scrollbarGutter = 'stable';
+        container.style.overflowX = 'hidden';
+        const scale = container.clientWidth / width;
+        if (!(scale > 0)) {
+            return;
+        }
+        content.style.position = 'static';
+        content.style.top = 'unset';
+        content.style.left = 'unset';
+        content.style.transformOrigin = 'top left';
+        content.style.transform = `scale(${scale})`;
+        host.style.display = 'block';
+        host.style.margin = '0';
+        host.style.width = `${width * scale}px`;
+        host.style.height = `${height * scale}px`;
+        if (!this.fitWidthObserver && typeof ResizeObserver !== 'undefined') {
+            // the container also changes size without a window resize (side menu, alarms panel)
+            this.fitWidthObserver = new ResizeObserver(() => this.applyFitWidth());
+            this.fitWidthObserver.observe(container);
         }
     }
 
