@@ -93,6 +93,7 @@
 
         .header-items-button {
             flex: 1;
+            min-width: 0;
             align-items: center;
             display: flex;
             line-height: var(--header-height, var(--default-header-height));
@@ -203,6 +204,7 @@
         padding-left: 10px;
         padding-right: 10px;
         display: inline-block;
+        white-space: nowrap;
     }
 
     .header-language {
@@ -323,5 +325,18 @@
         height: 100%;
         transition:  top 300ms;
         z-index: 999;
+    }
+
+    /* phones: keep the header on one line, less side spacing */
+    @media screen and (max-width: 600px) {
+        .header-notify-button {
+            margin-left: 4px;
+            margin-right: 0;
+            padding-right: 4px;
+        }
+        .header-date-time {
+            padding-left: 6px;
+            padding-right: 0;
+        }
     }
 }

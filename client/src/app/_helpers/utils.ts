@@ -493,6 +493,23 @@ export class Utils {
         });
     };
 
+    static readonly VIEWPORT_NO_ZOOM = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+    static readonly VIEWPORT_PINCH_ZOOM = 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=10, user-scalable=yes, viewport-fit=cover';
+
+    /** Allow or block the browser pinch-zoom (touch devices), by rewriting the viewport meta tag */
+    static setPinchZoom(enabled: boolean) {
+        let meta = document.querySelector('meta[name="viewport"]') as HTMLMetaElement;
+        if (!meta) {
+            meta = document.createElement('meta');
+            meta.name = 'viewport';
+            document.head.appendChild(meta);
+        }
+        const content = enabled ? Utils.VIEWPORT_PINCH_ZOOM : Utils.VIEWPORT_NO_ZOOM;
+        if (meta.content !== content) {
+            meta.content = content;
+        }
+    }
+
     static resizeViewRev = (original: string | HTMLElement, destination: string | HTMLElement, resize?: 'contain' | 'stretch' | 'none') => {
         function transform(origRect: HTMLElement, destRect: DOMRect, resizeType: 'contain' | 'stretch' | 'none') {
             const ratioWidth = (destRect?.width / origRect.clientWidth);

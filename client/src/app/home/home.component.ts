@@ -178,6 +178,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             this.destroy$.next(null);
             this.destroy$.complete();
             this.intervalsScript.clearIntervals();
+            Utils.setPinchZoom(false);
         } catch (e) {
         }
     }
@@ -223,6 +224,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
                 if (this.homeView.type !== this.cardViewType && this.homeView.type !== this.mapsViewType) {
                     this.checkZoom();
                     this.fuxaview.hmi.layout = this.hmi.layout;
+                    this.fuxaview.fitWidth = this.isFitWidth();
                     this.applyPageOptions(options);
                     this.fuxaview.loadHmi(this.homeView);
                 } else if (this.cardsview) {
@@ -441,6 +443,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             // check sidenav
             this.showSidenav = null;
             if (this.hmi.layout) {
+                Utils.setPinchZoom(!!Utils.Boolify(this.hmi.layout.pinchzoom));
                 if (Utils.Boolify(this.hmi.layout.hidenavigation)) {
                     this.showNavigation = false;
                 }
@@ -474,6 +477,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         }
         if (this.homeView && this.fuxaview) {
             this.fuxaview.hmi.layout = this.hmi.layout;
+            this.fuxaview.fitWidth = this.isFitWidth();
             this.fuxaview.loadHmi(this.homeView);
         }
         this.isLoading = false;
@@ -481,6 +485,10 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         if (this.securityEnabled && !this.isLoggedIn() && this.hmi.layout.loginonstart) {
             this.onLogin();
         }
+    }
+
+    private isFitWidth(): boolean {
+        return !!this.hmi?.layout?.zoom && ZoomModeType[this.hmi.layout.zoom] === ZoomModeType.fitwidth;
     }
 
     private checkZoom() {

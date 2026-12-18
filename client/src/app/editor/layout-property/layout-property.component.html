@@ -38,6 +38,13 @@
                             </mat-select>
                         </div>
                         <div class="my-form-field block mt10">
+                            <span>{{'dlg.layout-lbl-pinch-zoom' | translate}}</span>
+                            <mat-select [(value)]="data.layout.pinchzoom" style="width: 400px">
+                                <mat-option [value]="true">{{'general.enabled' | translate}}</mat-option>
+                                <mat-option [value]="false">{{'general.disabled' | translate}}</mat-option>
+                            </mat-select>
+                        </div>
+                        <div class="my-form-field block mt10">
                             <span>{{'dlg.layout-input-dialog' | translate}}</span>
                             <mat-select [(value)]="data.layout.inputdialog" style="width: 400px">
                                 <mat-option *ngFor="let type of inputMode | enumToArray" [value]="type.key">
